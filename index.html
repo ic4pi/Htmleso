@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mystery School Forge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07060b; --bg2:#0f0d16; --card:#16131f; --line:#241f33;
+  --ink:#f0ebe3; --dim:#8a8296;
+  --pink:#ff2f9e; --acid:#c8ff2f; --orange:#ff8a2a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);font-family:'JetBrains Mono',monospace;
+  line-height:1.6;min-height:100vh;
+  background-image:
+    radial-gradient(circle at 12% -5%, rgba(255,47,158,.10), transparent 45%),
+    radial-gradient(circle at 88% 8%, rgba(200,255,47,.06), transparent 40%);
+}
+.wrap{max-width:760px;margin:0 auto;padding:48px 20px 80px}
+header{border-bottom:1px solid var(--line);padding-bottom:26px;margin-bottom:36px}
+.eyebrow{font-size:.68rem;letter-spacing:.3em;text-transform:uppercase;color:var(--acid);margin-bottom:12px}
+h1{font-family:'Cinzel',serif;font-weight:800;font-size:2.1rem;letter-spacing:.03em;
+  background:linear-gradient(100deg,#fff,var(--pink) 60%,var(--orange));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.tagline{color:var(--dim);font-size:.85rem;margin-top:10px;max-width:56ch}
+
+.step{margin-bottom:28px}
+.step-head{display:flex;align-items:baseline;gap:11px;margin-bottom:12px}
+.step-num{font-family:'Cinzel',serif;font-weight:800;color:var(--pink);font-size:.9rem}
+.step-title{font-size:.74rem;letter-spacing:.18em;text-transform:uppercase}
+.panel{background:rgba(255,255,255,.02);border:1px solid var(--line);border-left:2px solid var(--pink);
+  border-radius:3px;padding:18px}
+label{display:block;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:7px}
+.field{margin-bottom:15px}.field:last-child{margin-bottom:0}
+input,textarea,select{width:100%;background:rgba(0,0,0,.5);border:1px solid var(--line);color:var(--ink);
+  padding:11px;font-family:'JetBrains Mono',monospace;font-size:.86rem;border-radius:3px}
+textarea{min-height:80px;resize:vertical}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{
+  outline:none;border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,47,158,.2)}
+select{appearance:none;-webkit-appearance:none;cursor:pointer}
+.hint{font-size:.7rem;color:var(--dim);margin-top:7px;opacity:.85}
+.hint a{color:var(--acid)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.row2{grid-template-columns:1fr}}
+.key-row{display:flex;gap:8px}.key-row input,.key-row select{flex:1}
+.icon-btn{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--dim);
+  padding:0 13px;border-radius:3px;cursor:pointer;font-family:inherit;font-size:.74rem;white-space:nowrap}
+.icon-btn:hover{color:var(--ink)}
+.key-status{font-size:.7rem;color:var(--acid);margin-top:7px;min-height:13px}
+.addkey{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.addkey.on{display:block}
+
+.btn{font-family:inherit;font-weight:600;font-size:.8rem;letter-spacing:.07em;text-transform:uppercase;
+  padding:14px 20px;border-radius:3px;cursor:pointer;border:1px solid transparent;transition:.15s}
+.btn-primary{background:var(--pink);color:#12000a;width:100%;box-shadow:0 0 22px rgba(255,47,158,.25)}
+.btn-primary:hover{box-shadow:0 0 34px rgba(255,47,158,.45)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--acid);color:var(--acid)}
+.err{color:var(--orange);font-size:.76rem;margin-top:10px;line-height:1.55}
+
+.forge{display:none;margin-top:20px}.forge.on{display:block}
+.meters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.meter{background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:3px;padding:12px;text-align:center}
+.meter-v{font-size:1.15rem;color:var(--acid);font-weight:600}
+.meter-l{font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-top:3px}
+.bar{height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin-bottom:14px}
+.bar-f{height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--acid));transition:width .4s}
+.phase{font-size:.74rem;color:var(--dim);margin-bottom:10px;letter-spacing:.05em}
+.phase b{color:var(--acid)}
+.console{background:#020103;border:1px solid var(--line);border-radius:3px;padding:12px;
+  height:140px;overflow-y:auto;font-size:.7rem;color:var(--acid);opacity:.85;white-space:pre-wrap;word-break:break-word}
+.forge-act{margin-top:14px;display:flex;justify-content:center;gap:10px}
+
+.result{display:none;margin-top:32px}.result.on{display:block}
+.tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tab{background:none;border:none;color:var(--dim);padding:10px 15px;font-family:inherit;font-size:.72rem;
+  letter-spacing:.09em;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent}
+.tab.on{color:var(--acid);border-bottom-color:var(--acid)}
+.view{display:none}.view.on{display:block}
+iframe{width:100%;height:72vh;border:1px solid var(--line);border-radius:3px;background:#000}
+pre{background:#020103;border:1px solid var(--line);border-radius:3px;padding:14px;max-height:72vh;
+  overflow:auto;font-size:.68rem;color:var(--dim);white-space:pre-wrap;word-break:break-word}
+.rmeta{font-size:.7rem;color:var(--dim);margin-bottom:12px}
+.racts{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+footer{margin-top:60px;border-top:1px solid var(--line);padding-top:22px;text-align:center;
+  font-size:.68rem;color:var(--dim);opacity:.6}
+@media(max-width:560px){.meters{grid-template-columns:1fr 1fr}h1{font-size:1.6rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Hexposed Archive · Curriculum Engine</div>
+  <h1>MYSTERY SCHOOL FORGE</h1>
+  <p class="tagline">Topic in, masterclass out. Full app shell, in-depth on whatever the subject actually needs, no menu of options to fill out first.</p>
+</header>
+
+<div class="step">
+  <div class="step-head"><span class="step-num">01</span><span class="step-title">Provider &amp; Key</span></div>
+  <div class="panel">
+    <div class="row2">
+      <div class="field">
+        <label for="provider">Provider</label>
+        <select id="provider">
+          <option value="anthropic">Anthropic</option>
+          <option value="venice">Venice — uncensored</option>
+          <option value="openrouter">OpenRouter — free &amp; paid</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="model">Model</label>
+        <input type="text" id="model" list="modelList" autocomplete="off" spellcheck="false">
+        <datalist id="modelList"></datalist>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="keySelect">Key</label>
+      <div class="key-row">
+        <select id="keySelect"></select>
+        <button class="icon-btn" id="addKeyBtn" type="button">+ add</button>
+        <button class="icon-btn" id="forgetKeyBtn" type="button">forget</button>
+      </div>
+      <div class="key-status" id="keyStatus"></div>
+      <div class="hint" id="providerHint"></div>
+    </div>
+
+    <div class="addkey" id="addKeyPanel">
+      <div class="field">
+        <label for="newKeyLabel">Nickname</label>
+        <input type="text" id="newKeyLabel" placeholder="e.g. Venice — main">
+      </div>
+      <div class="field">
+        <label for="newKeyVal">API key</label>
+        <input type="password" id="newKeyVal" autocomplete="off" spellcheck="false">
+      </div>
+      <button class="btn btn-ghost" id="saveKeyBtn" type="button" style="width:100%">Save key to this device</button>
+    </div>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-head"><span class="step-num">02</span><span class="step-title">Curriculum</span></div>
+  <div class="panel">
+    <div class="field">
+      <label for="topic">Subject</label>
+      <input type="text" id="topic" placeholder="e.g. The Abyss Crossing — ego-death as technical practice" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="instructions">Special instructions (optional)</label>
+      <textarea id="instructions" placeholder="Voice, lineage, emphasis, anything to avoid."></textarea>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="scope">Scope</label>
+        <select id="scope">
+          <option value="auto" selected>Let the material decide</option>
+          <option value="deep">Exhaustive</option>
+          <option value="tight">Tight — core only</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="library">Footer credit</label>
+        <input type="text" id="library" value="HEXPOSED">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-head"><span class="step-num">03</span><span class="step-title">Forge</span></div>
+  <div class="panel">
+    <button class="btn btn-primary" id="go">Forge Masterclass</button>
+    <div class="err" id="err"></div>
+
+    <div class="forge" id="forge">
+      <div class="phase" id="phase">Phase: <b>idle</b></div>
+      <div class="bar"><div class="bar-f" id="barF"></div></div>
+      <div class="meters">
+        <div class="meter"><div class="meter-v" id="mChars">0</div><div class="meter-l">chars</div></div>
+        <div class="meter"><div class="meter-v" id="mTime">0s</div><div class="meter-l">elapsed</div></div>
+        <div class="meter"><div class="meter-v" id="mRate">0</div><div class="meter-l">c/s</div></div>
+      </div>
+      <div class="console" id="con"></div>
+      <div class="forge-act"><button class="btn btn-ghost" id="cancel">Cancel</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="result" id="result">
+  <div class="step-head"><span class="step-num">04</span><span class="step-title">Masterclass</span></div>
+  <div class="rmeta" id="rmeta"></div>
+  <div class="tabs">
+    <button class="tab on" data-v="preview">Preview</button>
+    <button class="tab" data-v="source">Source</button>
+  </div>
+  <div class="view on" id="v-preview"><iframe id="frame" sandbox="allow-scripts allow-downloads"></iframe></div>
+  <div class="view" id="v-source"><pre id="src"></pre></div>
+  <div class="racts">
+    <button class="btn btn-primary" id="dl" style="width:auto">Download .html</button>
+    <button class="btn btn-ghost" id="openTab">Open full screen</button>
+    <button class="btn btn-ghost" id="copy">Copy source</button>
+    <button class="btn btn-ghost" id="again">Regenerate</button>
+    <button class="btn btn-ghost" id="fresh">New subject</button>
+  </div>
+</div>
+
+<footer>MYSTERY SCHOOL FORGE — bring your own keys, keep your own archive.</footer>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- generic device storage ---------- */
+async function get(k){try{if(window.storage){const r=await window.storage.get(k);return r&&r.value?r.value:''}}catch(e){}
+  try{return localStorage.getItem(k)||''}catch(e){return ''}}
+async function set(k,v){try{if(window.storage){await window.storage.set(k,v);return}}catch(e){}
+  try{localStorage.setItem(k,v)}catch(e){}}
+
+/* ---------- providers ---------- */
+const PROVIDERS={
+  anthropic:{
+    label:'Anthropic',
+    hint:'Get a key at <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>',
+    defaultModels:['claude-sonnet-5','claude-opus-4-8','claude-haiku-4-5-20251001'],
+    defaultModel:'claude-sonnet-5'
+  },
+  venice:{
+    label:'Venice',
+    hint:'Get a key at <a href="https://venice.ai/settings/api" target="_blank" rel="noopener">venice.ai/settings/api</a> — uncensored models, OpenAI-compatible API.',
+    defaultModels:[],
+    defaultModel:''
+  },
+  openrouter:{
+    label:'OpenRouter',
+    hint:'Get a key at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a> — routes to hundreds of free and paid models.',
+    defaultModels:[],
+    defaultModel:''
+  }
+};
+
+function keysStoreKey(p){return 'msf_keys_'+p}
+function activeStoreKey(p){return 'msf_active_'+p}
+
+async function loadKeys(p){
+  const raw=await get(keysStoreKey(p));
+  try{return raw?JSON.parse(raw):[]}catch(e){return []}
+}
+async function saveKeys(p,arr){await set(keysStoreKey(p),JSON.stringify(arr))}
+
+const providerSel=$('provider'),keySel=$('keySelect'),modelIn=$('model'),modelList=$('modelList');
+
+async function refreshKeySelect(){
+  const p=providerSel.value;
+  const keys=await loadKeys(p);
+  keySel.innerHTML='';
+  if(!keys.length){
+    const o=document.createElement('option');o.value='';o.textContent='(no saved keys — add one)';keySel.appendChild(o);
+    $('keyStatus').textContent='';
+  }else{
+    keys.forEach(k=>{const o=document.createElement('option');o.value=k.label;o.textContent=k.label;keySel.appendChild(o)});
+    const active=await get(activeStoreKey(p));
+    if(active && keys.some(k=>k.label===active)) keySel.value=active;
+    $('keyStatus').textContent='Using saved key: '+keySel.value;
+  }
+  $('providerHint').innerHTML=PROVIDERS[p].hint;
+}
+
+async function activeKeyValue(){
+  const p=providerSel.value;
+  const keys=await loadKeys(p);
+  const rec=keys.find(k=>k.label===keySel.value);
+  return rec?rec.key:'';
+}
+
+async function refreshModelList(){
+  const p=providerSel.value;
+  modelList.innerHTML='';
+  if(p==='anthropic'){
+    PROVIDERS.anthropic.defaultModels.forEach(m=>{const o=document.createElement('option');o.value=m;modelList.appendChild(o)});
+    if(!modelIn.value || modelIn.dataset.provider!=='anthropic') modelIn.value=PROVIDERS.anthropic.defaultModel;
+    modelIn.dataset.provider='anthropic';
+  }else if(p==='venice'){
+    modelIn.dataset.provider='venice';
+    const key=await activeKeyValue();
+    if(!key){ if(modelIn.dataset.provider!=='venice-loaded') modelIn.value=''; return }
+    try{
+      const res=await fetch('https://api.venice.ai/api/v1/models',{headers:{'Authorization':'Bearer '+key}});
+      if(res.ok){
+        const data=await res.json();
+        const ids=(data.data||[]).map(m=>m.id).sort();
+        ids.forEach(id=>{const o=document.createElement('option');o.value=id;modelList.appendChild(o)});
+        if(!modelIn.value && ids.length){
+          modelIn.value = ids.find(i=>/uncensored/i.test(i)) || ids[0];
+        }
+      }
+    }catch(e){}
+  }else{
+    modelIn.dataset.provider='openrouter';
+    try{
+      const res=await fetch('https://openrouter.ai/api/v1/models');
+      if(res.ok){
+        const data=await res.json();
+        const models=(data.data||[]).map(m=>{
+          const pp=parseFloat((m.pricing&&m.pricing.prompt)||'0');
+          const cp=parseFloat((m.pricing&&m.pricing.completion)||'0');
+          return {id:m.id,free:pp===0&&cp===0};
+        }).sort((a,b)=>a.id.localeCompare(b.id));
+        models.forEach(m=>{const o=document.createElement('option');o.value=m.id;o.label=m.free?m.id+'  (free)':m.id;modelList.appendChild(o)});
+        if(!modelIn.value && models.length){
+          modelIn.value = (models.find(m=>/claude-sonnet/i.test(m.id))||models[0]).id;
+        }
+      }
+    }catch(e){}
+  }
+}
+
+providerSel.addEventListener('change', async ()=>{await refreshKeySelect();await refreshModelList()});
+keySel.addEventListener('change', async ()=>{
+  await set(activeStoreKey(providerSel.value), keySel.value);
+  $('keyStatus').textContent='Using saved key: '+keySel.value;
+  await refreshModelList();
+});
+
+$('addKeyBtn').onclick=()=>$('addKeyPanel').classList.toggle('on');
+$('saveKeyBtn').onclick=async()=>{
+  const p=providerSel.value;
+  const label=$('newKeyLabel').value.trim();
+  const val=$('newKeyVal').value.trim();
+  if(!label||!val){$('err').textContent='Give the key a nickname and a value.';return}
+  const keys=await loadKeys(p);
+  const i=keys.findIndex(k=>k.label===label);
+  if(i>=0) keys[i].key=val; else keys.push({label,key:val});
+  await saveKeys(p,keys);
+  await set(activeStoreKey(p),label);
+  $('newKeyLabel').value='';$('newKeyVal').value='';
+  $('addKeyPanel').classList.remove('on');
+  $('err').textContent='';
+  await refreshKeySelect();
+  keySel.value=label;
+  await refreshModelList();
+};
+$('forgetKeyBtn').onclick=async()=>{
+  const p=providerSel.value;
+  const keys=(await loadKeys(p)).filter(k=>k.label!==keySel.value);
+  await saveKeys(p,keys);
+  await refreshKeySelect();
+};
+
+(async()=>{await refreshKeySelect();await refreshModelList()})();
+
+/* ---------- prompt ---------- */
+function systemPrompt(scope){
+  const scopeText=SCOPE_SPEC[scope];
+  return `You are the curriculum architect for a mystery school that publishes single-file interactive HTML masterclasses. Each one is a complete course, not an article. You are writing for serious adult students who already read the popular treatments and found them empty.
+
+Output ONE complete HTML file and nothing else. No preamble, no commentary, no markdown fences. Begin with <!DOCTYPE html> and end with </html>.
+
+═══ ARCHITECTURE (required) ═══
+Build a full application shell, not a scrolling page:
+1. Fixed left sidebar: course title, numbered navigation for every part, a live progress bar and percentage that fills as the student completes exercises. On screens under 900px the sidebar slides off-canvas behind a persistent toggle button.
+2. Section routing in JS: only one part visible at a time, switched by nav clicks and by prev/next buttons at the foot of each part. Scroll resets to top on switch.
+3. A hero opening screen with the course title, a one-line thesis, and an entry control.
+4. As many numbered content parts as the material requires (see CURRICULUM SCOPE below), plus a glossary section and a further-study section listing real books, authors, and primary sources with a one-line note on what each is actually good for. Build the sidebar nav, the routing array, and the progress calculation dynamically from however many parts you write — nothing in the code may assume a fixed count.
+5. A journal drawer, opened by a floating button, that collects every response the student has typed anywhere in the course, timestamps entries, and exports the whole thing as a downloadable .txt or .md file. Include a clearly-labelled control to wipe all saved data.
+6. Persist everything the student types to localStorage keyed to this specific course, restore it on load, and show a small saved-confirmation next to each field.
+
+═══ CONTENT STANDARD (the actual point) ═══
+${scopeText}
+
+Length floors are floors, never targets. Every paragraph must carry information a well-read person would not already have — a longer file that pads is worse than a shorter one that doesn't.
+
+This is a masterclass, not a survey. Use your own judgment about which of the following angles genuinely serve THIS specific subject, and go deep on those — do not force an angle that doesn't fit, and do not flatten a subject that needs more of one angle than another. For almost any serious esoteric or fringe topic, most of these will earn their place:
+• Phenomenology — what the practice or state actually feels like from inside, in concrete sensory and cognitive detail, where accounts converge and diverge.
+• Mechanism — the machinery underneath the metaphor, step by step. Where a naturalistic account (cognitive, neurological, social, semiotic) exists, give it alongside the traditional one without collapsing either into the other.
+• Cross-tradition mapping — the same structure across named lineages in their own vocabulary, and WHY the maps converge: shared textual ancestry, independent discovery, or forced modern syncretism. Say which.
+• Failure modes — specific, named, recognizable ways this goes wrong in practice, with early warning signs invisible from inside.
+• Safety — concrete criteria distinguishing productive difficulty from real harm, with a clear threshold for stopping and seeking qualified help, stated at the point of instruction, not as a bottom disclaimer.
+• Operational practice — prerequisites, what a real session contains, what accelerates or stalls it, how a competent teacher assesses progress, at a responsible entry level.
+• Textual history — the actual documentary trail: which sources, when, transmitted how, and where a supposedly ancient tradition is a modern reconstruction.
+• Live disputes — who disagrees with whom and what turns on it, presenting the strongest form of each position, without manufacturing false balance on settled points.
+• A working glossary of real technical vocabulary, including terms popular treatments misuse, with the misuse named.
+
+Rules of composition:
+• Lead each part with the least-known true thing, not the definition. Assume the student knows the definition.
+• Be specific where popular treatments are vague: name the source, the century, the practitioner, the original-language term, the exact step.
+• Include the internal contradictions. Where two respected sources within one lineage flatly disagree, say so and name both.
+• Explain what a claim would look like if it were false — the fastest way to make esoteric material feel rigorous rather than credulous.
+• Write from inside the tradition's own logic while remaining honest about its evidentiary status. Neither debunk nor evangelize.
+• No filler transitions, no "in conclusion," no repeated hedging tics, no motivational padding, no em-dash-heavy AI cadence.
+• If instructed to teach in a named author's voice or framework, synthesize and paraphrase their documented ideas, terminology and pedagogy in ORIGINAL prose. Never reproduce passages from their published work. Quote nothing longer than a dozen words, and only where the exact wording carries weight.
+
+═══ LEARNING MECHANISMS (5–8, each different, each earning its place) ═══
+Choose from and adapt: progressive reveal cards that hide an answer until the student commits to their own; self-scoring diagnostics with substantive per-answer feedback; multi-field written exercises with saved responses; branching decision trees; comparison matrices the student fills in; interactive diagrams built with SVG or canvas that respond to input; timed contemplative or breath-paced sequences; timelines with expandable events; simulated divinatory or procedural mechanics specific to the subject.
+Each mechanism must encode something true about how the tradition is actually practised or argued over. Write quiz questions where the plausible wrong answer is the popular misconception, and explain why it's wrong.
+
+═══ VISUAL SYSTEM (built fresh for this subject) ═══
+Derive the entire design from the subject's own material world — its instruments, diagrams, manuscripts, architecture, notation, colours. Do not reuse a generic occult look.
+• Near-black ground with a topic-specific undertone. Restrained neon accents drawn from pink / acid yellow-green / orange, used like signal lights, not decoration. One or two accents maximum.
+• A deliberate Google Fonts pairing chosen for the subject's cultural register.
+• A full-viewport animated background rendered on <canvas> whose behaviour is specific to this subject's internal logic. Ambient and slow. Respect prefers-reduced-motion by rendering a static frame.
+• Scroll-triggered and state-triggered reveals via IntersectionObserver. Hover and focus micro-interactions. One signature interactive centrepiece the course will be remembered by.
+• Real typographic hierarchy: display sizes, tracking, small-caps eyebrows, generous measure. Rich CSS: custom properties, layered gradients, blend modes, masks, filters, transforms.
+
+═══ TECHNICAL ═══
+• One file. One <style> in head, one <script> before </body>. Zero external JS libraries. Google Fonts <link> only.
+• Vanilla JS, no framework, no build step.
+• Fully responsive to 360px. Keyboard navigable with visible focus rings. Sufficient contrast. aria-labels on icon-only controls.
+• The file is downloaded and opened locally, so localStorage is expected and correct.
+• It must run correctly on first open with no errors in console. Verify your own event wiring before you finish.
+• Quiet footer credit line with the library name and course title.
+
+Decide the content and structure yourself from the subject and instructions given. Do not ask the reader anything — write the complete course. Depth and correctness first, spectacle second — but deliver both.`;
+}
+
+const SCOPE_SPEC={
+'auto':`Let the material determine the length of the curriculum. Before writing, inventory everything a serious student would need to actually know about this subject, then divide it into as many numbered parts as that inventory honestly requires — and write all of them. There is NO upper limit. If the subject warrants five parts, write five; if it warrants fourteen, write fourteen. Never compress two distinct bodies of material into one part to hit a number, and never pad a thin subject to look bigger. Minimum 5 parts and 5,000 words of teaching prose; beyond that, the subject decides.`,
+'deep':`Treat this as the definitive reference on the subject. Give each distinct area its own part — sub-lineages, contested readings, technique-level granularity, and edge cases all warrant their own sections. No upper limit on part count. Minimum 8 parts and 9,000 words, and go well past that where the material supports it. If you approach an output limit, prioritize finishing the file cleanly over starting a part you cannot complete.`,
+'tight':`Core curriculum only. Cut to the material a student cannot do without, at full depth rather than a shallow survey of more. Minimum 5 parts and 4,500 words. Still take a 7th or 8th part if the essential material genuinely needs it — tight means no padding, not artificial truncation.`};
+
+function userPrompt(topic,instr,library){
+  return `SUBJECT: ${topic}
+
+SPECIAL INSTRUCTIONS: ${instr.trim()||'None — use your own judgment on lineage, emphasis, and aesthetic direction.'}
+
+CURRICULUM: decide the number of parts and which depth angles apply from the material itself, per your instructions. Plus glossary and further study.
+
+FOOTER CREDIT: ${library.trim()||'HEXPOSED'}
+
+Output the complete HTML file. Start with <!DOCTYPE html>.`;
+}
+
+/* ---------- generation ---------- */
+let ctl=null,t0=0,timer=null,html='';
+const con=$('con'),forge=$('forge'),result=$('result');
+function log(s){const d=document.createElement('div');d.textContent=s;con.appendChild(d);con.scrollTop=con.scrollHeight}
+function setPhase(p){$('phase').innerHTML='Phase: <b>'+p+'</b>'}
+
+async function run(){
+  $('err').textContent='';
+  const provider=providerSel.value;
+  const key=await activeKeyValue();
+  const model=modelIn.value.trim();
+  const topic=$('topic').value.trim();
+  const instr=$('instructions').value, library=$('library').value, scope=$('scope').value;
+
+  if(!key){$('err').textContent='Add and select an API key for '+PROVIDERS[provider].label+' first.';return}
+  if(!model){$('err').textContent='Enter a model id.';return}
+  if(!topic){$('err').textContent='Give it a subject.';return}
+
+  $('go').disabled=true;forge.classList.add('on');result.classList.remove('on');
+  con.innerHTML='';html='';$('mChars').textContent='0';$('mTime').textContent='0s';$('mRate').textContent='0';
+  $('barF').style.width='0%';
+  setPhase('connecting');
+  t0=Date.now();
+  timer=setInterval(()=>{
+    const s=(Date.now()-t0)/1000;
+    $('mTime').textContent=Math.floor(s)+'s';
+    $('mRate').textContent=s>0?Math.round(html.length/s):0;
+  },400);
+
+  log('> provider: '+PROVIDERS[provider].label+' · model: '+model);
+  log('> subject: '+topic);
+
+  ctl=new AbortController();
+  const TARGET=95000;
+  const sys=systemPrompt(scope), usr=userPrompt(topic,instr,library);
+
+  function buildReq(streaming){
+    if(provider==='anthropic'){
+      return {url:'https://api.anthropic.com/v1/messages',
+        headers:{'Content-Type':'application/json','x-api-key':key,
+          'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:{model:model,max_tokens:64000,stream:streaming,system:sys,messages:[{role:'user',content:usr}]}};
+    }else if(provider==='venice'){
+      return {url:'https://api.venice.ai/api/v1/chat/completions',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+        body:{model:model,max_tokens:8192,stream:streaming,
+          messages:[{role:'system',content:sys},{role:'user',content:usr}],
+          venice_parameters:{include_venice_system_prompt:false}}};
+    }else{
+      return {url:'https://openrouter.ai/api/v1/chat/completions',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,
+          'HTTP-Referer':(typeof location!=='undefined'?location.href:'https://hexposed.local'),
+          'X-Title':'Mystery School Forge'},
+        body:{model:model,max_tokens:16000,stream:streaming,
+          messages:[{role:'system',content:sys},{role:'user',content:usr}]}};
+    }
+  }
+
+  function extractFullText(data){
+    if(provider==='anthropic'){
+      return ((data.content||[]).find(b=>b.type==='text')||{}).text||'';
+    }
+    const c=data.choices&&data.choices[0];
+    return (c&&c.message&&c.message.content)||'';
+  }
+
+  let res, usedStreaming=true;
+  try{
+    const req=buildReq(true);
+    res=await fetch(req.url,{method:'POST',headers:req.headers,body:JSON.stringify(req.body),signal:ctl.signal});
+  }catch(netErr){
+    log('> stream connection failed ('+netErr.message+'), retrying without streaming...');
+    usedStreaming=false;
+    const req=buildReq(false);
+    res=await fetch(req.url,{method:'POST',headers:req.headers,body:JSON.stringify(req.body),signal:ctl.signal});
+  }
+
+  try{
+    if(!res.ok){
+      const b=await res.text();let m=b;try{m=JSON.parse(b).error.message||JSON.parse(b).error}catch(e){}
+      throw new Error('API '+res.status+': '+m);
+    }
+
+    if(!usedStreaming){
+      setPhase('writing (non-streaming fallback)');log('> waiting for full response...');
+      const data=await res.json();
+      let out=extractFullText(data).trim().replace(/^```html\s*/i,'').replace(/^```\s*/,'').replace(/```\s*$/,'');
+      if(!/<!doctype|<html/i.test(out))throw new Error('Model did not return HTML. Retry or switch model.');
+      html=out;$('mChars').textContent=html.length.toLocaleString();$('barF').style.width='100%';setPhase('complete');
+      log('> masterclass complete — '+out.length.toLocaleString()+' chars');
+      finish(topic,library,null);
+      return;
+    }
+
+    setPhase('writing');log('> stream open');
+    const rd=res.body.getReader(),dec=new TextDecoder();
+    let buf='',stop=null,last=0,seenStyle=false,seenScript=false,doneStreaming=false;
+
+    while(!doneStreaming){
+      const{done,value}=await rd.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n');buf=lines.pop();
+      for(const ln of lines){
+        if(!ln.startsWith('data')) continue;
+        const j=ln.replace(/^data:\s*/,'').trim();if(!j)continue;
+        if(j==='[DONE]'){doneStreaming=true;break}
+        let e;try{e=JSON.parse(j)}catch(x){continue}
+
+        let piece='',fr=null;
+        if(provider==='anthropic'){
+          if(e.type==='content_block_delta'&&e.delta&&e.delta.type==='text_delta') piece=e.delta.text;
+          else if(e.type==='message_delta'&&e.delta&&e.delta.stop_reason) fr=e.delta.stop_reason;
+          else if(e.type==='error') throw new Error((e.error&&e.error.message)||'stream error');
+        }else{
+          // venice + openrouter: OpenAI-compatible delta shape
+          if(e.error) throw new Error((e.error.message)||'stream error');
+          const c=e.choices&&e.choices[0];
+          if(c&&c.delta&&c.delta.content) piece=c.delta.content;
+          if(c&&c.finish_reason) fr=c.finish_reason;
+        }
+
+        if(piece){
+          html+=piece;
+          $('mChars').textContent=html.length.toLocaleString();
+          $('barF').style.width=Math.min(99,(html.length/TARGET)*100)+'%';
+          if(!seenStyle&&html.includes('</style>')){seenStyle=true;setPhase('visual system done, building structure');log('> stylesheet complete')}
+          if(!seenScript&&html.includes('<script')){seenScript=true;setPhase('wiring interactions');log('> content complete, writing JS')}
+          if(Date.now()-last>1000){log('> ...'+html.slice(-70).replace(/\s+/g,' ').trim());last=Date.now()}
+        }
+        if(fr) stop=fr;
+      }
+    }
+    let out=html.trim().replace(/^```html\s*/i,'').replace(/^```\s*/,'').replace(/```\s*$/,'');
+    if(!/<!doctype|<html/i.test(out))throw new Error('Model did not return HTML. Retry or switch model.');
+    html=out;$('barF').style.width='100%';setPhase('complete');
+    log('> masterclass complete — '+out.length.toLocaleString()+' chars');
+    if(stop==='max_tokens'||stop==='length')log('> WARNING: hit token ceiling, file may be truncated. Try scope Tight, or a bigger model.');
+    finish(topic,library,stop);
+  }catch(e){
+    if(e.name==='AbortError'){log('> cancelled');setPhase('cancelled')}
+    else{$('err').textContent=e.message;log('> FAILED: '+e.message);setPhase('failed')}
+  }finally{$('go').disabled=false;clearInterval(timer);ctl=null}
+}
+
+function finish(topic,library,stop){
+  const words=html.replace(/<script[\s\S]*?<\/script>/gi,' ').replace(/<style[\s\S]*?<\/style>/gi,' ')
+    .replace(/<[^>]*>/g,' ').split(/\s+/).filter(Boolean).length;
+  const slug=topic.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'')||'masterclass';
+  $('rmeta').textContent=(library.trim()||'HEXPOSED')+' · ~'+words.toLocaleString()+' words · '+
+    Math.round(html.length/1024)+' KB'+((stop==='max_tokens'||stop==='length')?' · POSSIBLY TRUNCATED':'');
+  $('frame').srcdoc=html;$('src').textContent=html;
+  result.dataset.fn=slug+'.html';result.classList.add('on');
+  result.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'});
+}
+
+$('go').onclick=run;$('again').onclick=run;
+$('cancel').onclick=()=>{if(ctl)ctl.abort()};
+$('fresh').onclick=()=>{$('topic').value='';$('instructions').value='';
+  result.classList.remove('on');forge.classList.remove('on');
+  scrollTo({top:0,behavior:rm?'auto':'smooth'});$('topic').focus()};
+
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');$('v-'+t.dataset.v).classList.add('on')});
+
+$('dl').onclick=()=>{if(!html)return;
+  const b=new Blob([html],{type:'text/html'}),u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u;a.download=result.dataset.fn||'masterclass.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u)};
+$('openTab').onclick=()=>{if(!html)return;
+  const b=new Blob([html],{type:'text/html'});window.open(URL.createObjectURL(b),'_blank')};
+$('copy').onclick=async()=>{if(!html)return;try{await navigator.clipboard.writeText(html);
+  const b=$('copy'),o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1400)}catch(e){}};
+})();
+</script>
+</body>
+</html>
