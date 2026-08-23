@@ -537,40 +537,60 @@ async function run(){
     const rd=res.body.getReader(),dec=new TextDecoder();
     let buf='',stop=null,last=0,seenStyle=false,seenScript=false,doneStreaming=false;
 
-    while(!doneStreaming){
-      const{done,value}=await rd.read();if(done)break;
-      buf+=dec.decode(value,{stream:true});
-      const lines=buf.split('\n');buf=lines.pop();
-      for(const ln of lines){
-        if(!ln.startsWith('data')) continue;
-        const j=ln.replace(/^data:\s*/,'').trim();if(!j)continue;
-        if(j==='[DONE]'){doneStreaming=true;break}
-        let e;try{e=JSON.parse(j)}catch(x){continue}
+    try{
+      while(!doneStreaming){
+        const{done,value}=await rd.read();if(done)break;
+        buf+=dec.decode(value,{stream:true});
+        const lines=buf.split('\n');buf=lines.pop();
+        for(const ln of lines){
+          if(!ln.startsWith('data')) continue;
+          const j=ln.replace(/^data:\s*/,'').trim();if(!j)continue;
+          if(j==='[DONE]'){doneStreaming=true;break}
+          let e;try{e=JSON.parse(j)}catch(x){continue}
 
-        let piece='',fr=null;
-        if(provider==='anthropic'){
-          if(e.type==='content_block_delta'&&e.delta&&e.delta.type==='text_delta') piece=e.delta.text;
-          else if(e.type==='message_delta'&&e.delta&&e.delta.stop_reason) fr=e.delta.stop_reason;
-          else if(e.type==='error') throw new Error((e.error&&e.error.message)||'stream error');
-        }else{
-          // venice + openrouter: OpenAI-compatible delta shape
-          if(e.error) throw new Error((e.error.message)||'stream error');
-          const c=e.choices&&e.choices[0];
-          if(c&&c.delta&&c.delta.content) piece=c.delta.content;
-          if(c&&c.finish_reason) fr=c.finish_reason;
-        }
+          let piece='',fr=null;
+          if(provider==='anthropic'){
+            if(e.type==='content_block_delta'&&e.delta&&e.delta.type==='text_delta') piece=e.delta.text;
+            else if(e.type==='message_delta'&&e.delta&&e.delta.stop_reason) fr=e.delta.stop_reason;
+            else if(e.type==='error') throw new Error((e.error&&e.error.message)||'stream error');
+          }else{
+            // venice + openrouter: OpenAI-compatible delta shape
+            if(e.error) throw new Error((e.error.message)||'stream error');
+            const c=e.choices&&e.choices[0];
+            if(c&&c.delta&&c.delta.content) piece=c.delta.content;
+            if(c&&c.finish_reason) fr=c.finish_reason;
+          }
 
-        if(piece){
-          html+=piece;
-          $('mChars').textContent=html.length.toLocaleString();
-          $('barF').style.width=Math.min(99,(html.length/TARGET)*100)+'%';
-          if(!seenStyle&&html.includes('</style>')){seenStyle=true;setPhase('visual system done, building structure');log('> stylesheet complete')}
-          if(!seenScript&&html.includes('<script')){seenScript=true;setPhase('wiring interactions');log('> content complete, writing JS')}
-          if(Date.now()-last>1000){log('> ...'+html.slice(-70).replace(/\s+/g,' ').trim());last=Date.now()}
+          if(piece){
+            html+=piece;
+            $('mChars').textContent=html.length.toLocaleString();
+            $('barF').style.width=Math.min(99,(html.length/TARGET)*100)+'%';
+            if(!seenStyle&&html.includes('</style>')){seenStyle=true;setPhase('visual system done, building structure');log('> stylesheet complete')}
+            if(!seenScript&&html.includes('<script')){seenScript=true;setPhase('wiring interactions');log('> content complete, writing JS')}
+            if(Date.now()-last>1000){log('> ...'+html.slice(-70).replace(/\s+/g,' ').trim());last=Date.now()}
+          }
+          if(fr) stop=fr;
         }
-        if(fr) stop=fr;
+      }
+    }catch(streamErr){
+      if(html.length===0){
+        log('> stream died mid-read ('+streamErr.message+') with nothing received, retrying without streaming...');
+        setPhase('retrying without streaming');
+        const req=buildReq(false);
+        const res2=await fetch(req.url,{method:'POST',headers:req.headers,body:JSON.stringify(req.body),signal:ctl.signal});
+        if(!res2.ok){
+          const b=await res2.text();let m=b;try{m=JSON.parse(b).error.message||JSON.parse(b).error}catch(e){}
+          throw new Error('API '+res2.status+': '+m);
+        }
+        const data=await res2.json();
+        html=extractFullText(data);
+        $('mChars').textContent=html.length.toLocaleString();
+        log('> non-streaming retry succeeded — '+html.length.toLocaleString()+' chars');
+      }else{
+        throw streamErr;
       }
     }
+
     let out=html.trim().replace(/^```html\s*/i,'').replace(/^```\s*/,'').replace(/```\s*$/,'');
     if(!/<!doctype|<html/i.test(out))throw new Error('Model did not return HTML. Retry or switch model.');
     html=out;$('barF').style.width='100%';setPhase('complete');
