@@ -505,6 +505,40 @@ async function run(){
     return (c&&c.message&&c.message.content)||'';
   }
 
+  const NONSTREAM_TIMEOUT_MS=180000; // 3 min hard ceiling on a full non-streaming response
+
+  async function runNonStreamWithTimeout(){
+    const req=buildReq(false);
+    const localCtl=new AbortController();
+    const abortOnCancel=()=>localCtl.abort();
+    ctl.signal.addEventListener('abort',abortOnCancel);
+    const startedAt=Date.now();
+    const hb=setInterval(()=>{
+      log('> still waiting on the full response ('+Math.round((Date.now()-startedAt)/1000)+'s)...');
+    },15000);
+    const timeoutId=setTimeout(()=>localCtl.abort(),NONSTREAM_TIMEOUT_MS);
+    try{
+      const res2=await fetch(req.url,{method:'POST',headers:req.headers,body:JSON.stringify(req.body),signal:localCtl.signal});
+      if(!res2.ok){
+        const b=await res2.text();let m=b;try{m=JSON.parse(b).error.message||JSON.parse(b).error}catch(e){}
+        throw new Error('API '+res2.status+': '+m);
+      }
+      const data=await res2.json();
+      const out=extractFullText(data);
+      $('mChars').textContent=out.length.toLocaleString();
+      log('> non-streaming retry succeeded — '+out.length.toLocaleString()+' chars');
+      return out;
+    }catch(e){
+      if(e.name==='AbortError' && ctl.signal.aborted) throw e; // user hit Cancel
+      if(e.name==='AbortError') throw new Error('No response after '+Math.round(NONSTREAM_TIMEOUT_MS/1000)+'s — the connection likely can\'t hold this request open. Try wifi, or switch to Haiku / Tight scope for a smaller, faster generation.');
+      throw e;
+    }finally{
+      clearInterval(hb);
+      clearTimeout(timeoutId);
+      ctl.signal.removeEventListener('abort',abortOnCancel);
+    }
+  }
+
   let res, usedStreaming=true;
   try{
     const req=buildReq(true);
@@ -512,23 +546,19 @@ async function run(){
   }catch(netErr){
     log('> stream connection failed ('+netErr.message+'), retrying without streaming...');
     usedStreaming=false;
-    const req=buildReq(false);
-    res=await fetch(req.url,{method:'POST',headers:req.headers,body:JSON.stringify(req.body),signal:ctl.signal});
+    html=await runNonStreamWithTimeout();
   }
 
   try{
-    if(!res.ok){
+    if(usedStreaming && !res.ok){
       const b=await res.text();let m=b;try{m=JSON.parse(b).error.message||JSON.parse(b).error}catch(e){}
       throw new Error('API '+res.status+': '+m);
     }
 
     if(!usedStreaming){
-      setPhase('writing (non-streaming fallback)');log('> waiting for full response...');
-      const data=await res.json();
-      let out=extractFullText(data).trim().replace(/^```html\s*/i,'').replace(/^```\s*/,'').replace(/```\s*$/,'');
+      let out=html.trim().replace(/^```html\s*/i,'').replace(/^```\s*/,'').replace(/```\s*$/,'');
       if(!/<!doctype|<html/i.test(out))throw new Error('Model did not return HTML. Retry or switch model.');
-      html=out;$('mChars').textContent=html.length.toLocaleString();$('barF').style.width='100%';setPhase('complete');
-      log('> masterclass complete — '+out.length.toLocaleString()+' chars');
+      html=out;$('barF').style.width='100%';setPhase('complete');
       finish(topic,library,null);
       return;
     }
@@ -537,9 +567,16 @@ async function run(){
     const rd=res.body.getReader(),dec=new TextDecoder();
     let buf='',stop=null,last=0,seenStyle=false,seenScript=false,doneStreaming=false;
 
+    function readWithTimeout(reader,ms){
+      return Promise.race([
+        reader.read(),
+        new Promise((_,rej)=>setTimeout(()=>rej(new Error('stream stalled — no data for '+Math.round(ms/1000)+'s')),ms))
+      ]);
+    }
+
     try{
       while(!doneStreaming){
-        const{done,value}=await rd.read();if(done)break;
+        const{done,value}=await readWithTimeout(rd,20000);if(done)break;
         buf+=dec.decode(value,{stream:true});
         const lines=buf.split('\n');buf=lines.pop();
         for(const ln of lines){
@@ -573,19 +610,10 @@ async function run(){
         }
       }
     }catch(streamErr){
-      if(html.length===0){
+      if(html.length===0 && streamErr.name!=='AbortError'){
         log('> stream died mid-read ('+streamErr.message+') with nothing received, retrying without streaming...');
         setPhase('retrying without streaming');
-        const req=buildReq(false);
-        const res2=await fetch(req.url,{method:'POST',headers:req.headers,body:JSON.stringify(req.body),signal:ctl.signal});
-        if(!res2.ok){
-          const b=await res2.text();let m=b;try{m=JSON.parse(b).error.message||JSON.parse(b).error}catch(e){}
-          throw new Error('API '+res2.status+': '+m);
-        }
-        const data=await res2.json();
-        html=extractFullText(data);
-        $('mChars').textContent=html.length.toLocaleString();
-        log('> non-streaming retry succeeded — '+html.length.toLocaleString()+' chars');
+        html = await runNonStreamWithTimeout();
       }else{
         throw streamErr;
       }
